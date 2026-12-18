@@ -2,10 +2,17 @@
 
 **Task:** Containerization, Kubernetes Deployment, and Monitoring of an Online Food Ordering System  
 **Student Name:** Arshad Nazeer  
+**University Roll No:** 202401100400051  
+**Programme:** B. Tech.  
+**Branch:** CSE(AIML)  
+**Section:** A  
+**Year:** IIIrd  
+**Forked GitHub Repository URL:** `https://github.com/Arshad-Nazeer/SSED-ESE-Set-B-Arshad-Nazeer-ESE`  
 **Repository Branch:** `newbranch`  
+**Pull Request URL:** *(Paste GitHub PR URL here after creating the Pull Request)*  
 **Docker Hub Images:**
-- Backend: `arshadnazeer/food-backend:1.0`
-- Frontend: `arshadnazeer/food-frontend:1.0`
+- Backend: `arshadnazeer/food-backend:1.0` (`https://hub.docker.com/r/arshadnazeer/food-backend`)
+- Frontend: `arshadnazeer/food-frontend:1.0` (`https://hub.docker.com/r/arshadnazeer/food-frontend`)
 
 ---
 
