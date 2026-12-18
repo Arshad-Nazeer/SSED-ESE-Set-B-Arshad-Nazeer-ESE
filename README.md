@@ -217,3 +217,68 @@ Create one Grafana alert rule:
 5. HPA is not required in this Set B paper.
 6. Use the cluster's default StorageClass for PVC provisioning where available. If dynamic provisioning is unavailable, assess the PVC manifest and documented storage limitation fairly.
 7. Award marks for working, verifiable configurations rather than the mere presence of YAML files.
+
+---
+
+## Solution Quickstart & Deliverables
+
+Full verified outputs, PromQL interpretations, and the screenshot checklist are in [`REPORT.md`](REPORT.md).
+
+### 1. Setup Instructions
+
+**Build & Push Docker Images:**
+```powershell
+docker build -t arshadnazeer/food-backend:1.0 ./backend
+docker build -t arshadnazeer/food-frontend:1.0 ./frontend
+docker push arshadnazeer/food-backend:1.0
+docker push arshadnazeer/food-frontend:1.0
+```
+
+**Deploy Application & Monitoring to Kubernetes:**
+```powershell
+kubectl apply -f k8s/
+kubectl rollout status deployment/mysql deployment/backend deployment/frontend -n food-ordering
+kubectl rollout status deployment/prometheus deployment/kube-state-metrics deployment/grafana -n monitoring
+```
+
+**Expose Services Locally (`kubectl port-forward`):**
+```powershell
+kubectl port-forward -n food-ordering svc/frontend 8080:80
+kubectl port-forward -n monitoring svc/prometheus 9090:9090
+kubectl port-forward -n monitoring svc/grafana 3000:3000
+```
+
+**Import Grafana Alert Rule (optional if not created via UI):**
+Create folder `Food Ordering Alerts` (`uid: food-ordering-alerts-folder`) and import [`grafana/alert-rule.json`](grafana/alert-rule.json) via Grafana UI or `/api/v1/provisioning/alert-rules`.
+
+### 2. Application & Monitoring URLs
+- **Frontend UI (Campus Eats):** `http://localhost:8080` (NodePort `30080`)
+- **Backend Health:** `http://localhost:8080/health`
+- **Backend Menu & Orders API:** `http://localhost:8080/api/menu`, `http://localhost:8080/api/orders`
+- **Backend Prometheus Metrics:** `http://localhost:8080/actuator/prometheus`
+- **Prometheus UI & Targets:** `http://localhost:9090` (`http://localhost:9090/targets`, NodePort `30090`)
+- **Grafana UI:** `http://localhost:3000` (credentials: `admin` / `admin`, NodePort `30030`) — Dashboard: **Food Ordering Application Performance** ([`grafana/food-ordering-dashboard.json`](grafana/food-ordering-dashboard.json))
+
+### 3. Verification Steps
+1. **Verify Kubernetes Resources:**
+   ```powershell
+   kubectl get pods,svc,pvc,ingress -n food-ordering
+   kubectl get pods,svc -n monitoring
+   ```
+   Confirm all Pods are `1/1 Running` and `mysql-pvc` is `Bound`.
+2. **Verify Frontend & Backend APIs:**
+   - Open `http://localhost:8080`, verify the menu loads, and click **Place demo order** to confirm `Demo order received — FOOD-...`.
+   - Verify metrics endpoint: `curl.exe -s http://localhost:8080/actuator/prometheus | Select-String "http_server_requests_seconds"`.
+3. **Verify Prometheus & PromQL:**
+   - Open `http://localhost:9090/targets` and confirm `food-ordering-spring` and `kube-state-metrics` are **`UP`**.
+   - Run the three PromQL queries (HTTP request rate, p95 latency, 5xx error rate) in `http://localhost:9090/graph`.
+4. **Verify Grafana Dashboard & Alerting:**
+   - Open `http://localhost:3000` → **Dashboards → Food Ordering Application Performance** and confirm all 4 panels render data.
+   - Open **Alerting → Alert rules** to verify **High p95 HTTP Response Latency** (`> 1s` for `2m`, minimum-traffic guard `$B > 0.01`).
+   - Trigger test traffic/latency/5xx:
+     ```powershell
+     1..5 | ForEach-Object { Invoke-RestMethod "http://localhost:8080/api/menu" | Out-Null }
+     1..16 | ForEach-Object { Invoke-RestMethod "http://localhost:8080/api/menu?delayMs=1500" | Out-Null; Start-Sleep -Seconds 8 }
+     try { Invoke-RestMethod "http://localhost:8080/api/error-test" } catch {}
+     ```
+

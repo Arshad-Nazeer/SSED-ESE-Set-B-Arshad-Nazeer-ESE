@@ -1,0 +1,48 @@
+{
+  "title": "High p95 HTTP Response Latency",
+  "ruleGroup": "food-ordering-alerts",
+  "folderUID": "food-ordering-alerts-folder",
+  "noDataState": "OK",
+  "execErrState": "OK",
+  "for": "2m",
+  "annotations": {
+    "summary": "95th percentile HTTP latency exceeded 1 second for 2 consecutive minutes"
+  },
+  "labels": {
+    "severity": "warning",
+    "service": "food-backend"
+  },
+  "condition": "C",
+  "data": [
+    {
+      "refId": "A",
+      "relativeTimeRange": { "from": 300, "to": 0 },
+      "datasourceUid": "prometheus",
+      "model": {
+        "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket[5m])))",
+        "instant": true,
+        "refId": "A"
+      }
+    },
+    {
+      "refId": "B",
+      "relativeTimeRange": { "from": 300, "to": 0 },
+      "datasourceUid": "prometheus",
+      "model": {
+        "expr": "sum(rate(http_server_requests_seconds_count[5m]))",
+        "instant": true,
+        "refId": "B"
+      }
+    },
+    {
+      "refId": "C",
+      "relativeTimeRange": { "from": 300, "to": 0 },
+      "datasourceUid": "__expr__",
+      "model": {
+        "type": "math",
+        "expression": "$A > 1 && $B > 0.01",
+        "refId": "C"
+      }
+    }
+  ]
+}
